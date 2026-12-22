@@ -1,6 +1,6 @@
 # Batch
 
-A Nextcloud UI to the **ScienceData GridFactory** batch compute service: submit
+A Nextcloud UI to a **GridFactory** batch compute service: submit
 jobs from a file or a template, monitor them, inspect stdout/stderr/script/I-O,
 and delete them — all authenticated with the user's own X.509 certificate.
 
@@ -20,10 +20,10 @@ directions, one identity — **the user's X.509 certificate**.
 `BatchService` connects to the GridFactory server **server-side** with raw curl,
 presenting the **user's client certificate + key** (issued and stored by
 `files_sharding` `CertificateService`, reached through `CertBridge`;
-DN `/CN=<user>/O=sciencedata.dk`).
+DN `/CN=<user>/O=<files_sharding_cert_org>`).
 
 The connection **must go through the kube-Caddy front** (`batch_api_url =
-https://batch.sciencedata.dk/`), **not** the direct ClusterIP (`https://batch/`):
+https://batch.example.org/`), **not** the direct ClusterIP (`https://batch/`):
 
 - kube-Caddy terminates the mutual-TLS handshake with the user's cert and sets
   the **`SSL-CLIENT-DN`** header (trusted by the batch server's mod_gacl **only
@@ -53,14 +53,14 @@ user's own files.
 
 ## Deployment configuration
 
-`config.php` / `sciencedata.config.php` (system-level):
+`config.php` (system-level):
 
 | Key | Value | Purpose |
 |-----|-------|---------|
-| `batch_api_url` | `https://batch.sciencedata.dk/` | the GridFactory endpoint — **the kube-Caddy FQDN** (see above). Required. |
-| `trusted_dn_header_host_dns` | `/CN=batch,/CN=batch/O=sciencedata.dk` | the daemon DN allowed to impersonate users when staging I/O back to a silo. |
+| `batch_api_url` | `https://batch.example.org/` | the GridFactory endpoint — **the kube-Caddy FQDN** (see above). Required. |
+| `trusted_dn_header_host_dns` | `/CN=batch,/CN=batch/O=example.org` | the daemon DN allowed to impersonate users when staging I/O back to a silo. |
 | `dn_header` | `SSL-CLIENT-DN` | header naming the impersonation target. |
-| `files_sharding_cert_org` | `sciencedata.dk` | the `O=` in user cert DNs. |
+| `files_sharding_cert_org` | `example.org` | the `O=` in user cert DNs. |
 
 Per user: work folder in `batch`/`batch_folder` (default `/Batch`); the user's
 cert lives in `<uid>/files_sharding_ssl/` (generated from the Setup panel).
@@ -100,7 +100,7 @@ and placeholders the app substitutes at submit time: `IN_FILE_URL`,
   and its files, so stdout/stderr stay inspectable (e.g. to see why a job ran
   too long). Mechanism per the CLI `PKill` / `killJob`
   (running→`running:requestKill`, ready→`aborted`); the UI offers Kill only on
-  running jobs. An improvement over the old ScienceData app, which had no kill.
+  running jobs. An improvement over the old (ownCloud 7) app, which had no kill.
 
 ## Not yet implemented
 
